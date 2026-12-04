@@ -1,6 +1,6 @@
 # Invoice App
 
-> 🚧 Work in progress. I'm building this step by step, see the commit history.
+> Work in progress. I'm building this step by step, see the commit history.
 
 An invoice app for freelancers and small businesses: manage clients, create invoices
 with several line items, VAT (19 % / 7 % / 0 %) is calculated automatically,
