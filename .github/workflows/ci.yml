@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  api:
+    name: API (PHP 8.3)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Check PHP syntax
+        run: find src public tests -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Run tests
+        run: vendor/bin/phpunit
+
+  database:
+    name: Database (MySQL 8)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: invoice_app
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -proot"
+          --health-interval=5s
+          --health-retries=20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Loads schema and demo data into a real MySQL 8, so SQL that only works in MariaDB is caught.
+      - name: Load schema and seed
+        run: |
+          mysql -h 127.0.0.1 -uroot -proot invoice_app < database/01_schema.sql
+          mysql -h 127.0.0.1 -uroot -proot invoice_app < database/02_seed.sql
+          mysql -h 127.0.0.1 -uroot -proot invoice_app -e "SELECT number, status FROM invoices ORDER BY id"
