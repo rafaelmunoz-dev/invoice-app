@@ -53,6 +53,8 @@ jobs:
       # Loads schema and demo data into a real MySQL 8, so SQL that only works in MariaDB is caught.
       - name: Load schema and seed
         run: |
+          # "healthy" can come a little too early, so wait until MySQL really accepts connections.
+          for i in $(seq 1 30); do mysql -h 127.0.0.1 -uroot -proot -e "SELECT 1" >/dev/null 2>&1 && break; sleep 2; done
           mysql -h 127.0.0.1 -uroot -proot invoice_app < database/01_schema.sql
           mysql -h 127.0.0.1 -uroot -proot invoice_app < database/02_seed.sql
           mysql -h 127.0.0.1 -uroot -proot invoice_app -e "SELECT number, status FROM invoices ORDER BY id"
